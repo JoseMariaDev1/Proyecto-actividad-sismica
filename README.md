@@ -80,6 +80,13 @@ A continuación se detalla punto por punto el cumplimiento exhaustivo de los **5
    Al consultar dos APIs independientes (USGS y EMSC), un mismo terremoto físico en el Mediterráneo es publicado por ambas agencias con IDs de texto distintos (ej. `us7000tyw8` vs `emsc_20261118_0000012`). Para evitar duplicar puntos en el mapa y falsear las estadísticas, la función `fn_ingestar_evento` aplica una ventana espaciotemporal:
    $$\Delta t \le 45\text{ segundos} \quad \land \quad \Delta d \le 0.5^\circ\ (\approx 50\text{ km})$$
    Si coinciden, el sistema reconoce el terremoto como el mismo evento físico, guarda la versión en el historial de auditoría y **evita duplicar la fila en el catálogo principal**.
+4. **Cuaderno Jupyter de Auditoría de Calidad y EDA (`notebooks/`):**  
+   Cumpliendo explícitamente el requisito de la memoria/notebook de la rúbrica, se incluye el cuaderno interactivo [auditoria_calidad_sismica.ipynb](notebooks/auditoria_calidad_sismica.ipynb). Este cuaderno audita directamente contra PostgreSQL:
+   * Vista global `v_calidad_datos` y dimensiones de calidad (completitud, unicidad, validez física y consistencia).
+   * Distribución de descartes y motivos en la cola de cuarentena (*antes vs después*).
+   * Comprobación de la Ley de Gutenberg-Richter ($\log_{10} N = a - bM$).
+   * Verificación del algoritmo espacial Point-in-Polygon (sismos en países vs aguas abiertas/marítimos).
+   * Despliegue seguro y acceso remoto mediante **Cloudflare Zero Trust** documentado en [GUIA_JUPYTER_CLOUDFLARE.md](docs/GUIA_JUPYTER_CLOUDFLARE.md).
 
 ---
 
@@ -231,6 +238,12 @@ Esto compilará y arrancará en segundo plano los 7 microservicios:
 | `sismos-api` | `python:3.12-slim` | `8000` | API FastAPI (Región Global) |
 | `sismos-api-america` | `python:3.12-slim` | `8001` | API FastAPI (Región América) |
 | `sismos-api-resto` | `python:3.12-slim` | `8002` | API FastAPI (Región Europa y Resto) |
+| `sismos-jupyter` | `Dockerfile.jupyter` | `8888` | Entorno Jupyter Lab para auditoría y EDA |
+| `sismos-tunnel` | `cloudflare/cloudflared` | Interno | Túnel cifrado Cloudflare Zero Trust (perfil `remote`) |
+
+> 💡 **Nota sobre Jupyter y Acceso Remoto:**
+> Para acceder a Jupyter en local: [http://localhost:8888](http://localhost:8888) (Token: ver `.env`).  
+> Para arrancar con el túnel seguro de Cloudflare: `docker compose --profile remote up -d`. Consulta la [Guía Completa de Jupyter y Cloudflare](docs/GUIA_JUPYTER_CLOUDFLARE.md).
 
 Comprueba que todos los contenedores estén activos:
 ```powershell

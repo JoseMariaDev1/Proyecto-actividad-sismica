@@ -190,6 +190,51 @@ services:
     networks:
       - sismos-net
 
+  # ============================================================================
+  # 6. Jupyter Lab: Auditoría de calidad de datos, EDA y validación científica
+  # ============================================================================
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    container_name: sismos-jupyter
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-sismos}
+      POSTGRES_USER: ${POSTGRES_USER:-sismo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sismo_secreto}
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.token=${JUPYTER_TOKEN:-observatorio2026}"]
+    volumes:
+      - ./notebooks:/home/jovyan/work
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sismos-net
+
+  # ============================================================================
+  # 7. Cloudflare Tunnel (cloudflared): Acceso remoto seguro 100% GRATIS
+  # ============================================================================
+  # Modo 100% GRATIS sin comprar dominio (Quick Tunnel de Cloudflare):
+  # Genera una URL pública segura https://*.trycloudflare.com automáticamente.
+  # Protegido por el JUPYTER_TOKEN configurado en .env.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: sismos-tunnel
+    restart: unless-stopped
+    command: tunnel --url http://jupyter:8888 --no-autoupdate
+    depends_on:
+      - jupyter
+    networks:
+      - sismos-net
+    profiles:
+      - remote
+      - all
+
 # ==============================================================================
 # Redes y Volúmenes
 # ==============================================================================

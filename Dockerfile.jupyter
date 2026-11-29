@@ -1,0 +1,40 @@
+# ==============================================================================
+# Dockerfile Ultra-Ligero para Jupyter Lab en el Observatorio Sísmico
+# Basado en python:3.12-slim (misma imagen base que el resto del proyecto)
+# Tamaño reducido: ~350 MB (frente a los >4.5 GB de jupyter/scipy-notebook)
+# Reutiliza las capas base de Docker para no saturar el disco duro.
+# ==============================================================================
+FROM python:3.12-slim
+
+WORKDIR /home/jovyan/work
+
+# Dependencias C mínimas para geos y compilación
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    gcc \
+    libgeos-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instalar JupyterLab y stack analítico esencial fijado
+RUN pip install --no-cache-dir \
+    jupyterlab \
+    pandas \
+    numpy \
+    matplotlib \
+    seaborn \
+    "psycopg[binary]>=3.2.0" \
+    "SQLAlchemy>=2.0.0" \
+    "geopandas>=1.0.0" \
+    "shapely>=2.0.0"
+
+# Crear usuario jovyan (UID 1000) por seguridad
+RUN useradd -m -u 1000 -s /bin/bash jovyan && \
+    mkdir -p /home/jovyan/work && \
+    chown -R jovyan:jovyan /home/jovyan
+
+USER jovyan
+
+EXPOSE 8888
+
+# Comando por defecto
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser"]

@@ -13,10 +13,11 @@ notebook = {
                 "**Objetivo Académico**: Cumplimiento del criterio de evaluación **Calidad de Datos (Sobresaliente 9-10)** según `ENUNCIADO.md` y `FAQ-ALUMNADO.md`.\n",
                 "\n",
                 "Este cuaderno audita de forma interactiva y reproducible:\n",
-                "1. **Dimensiones de Calidad**: Completitud, validez física, unicidad, consistencia y trazabilidad temporal.\n",
-                "2. **Auditoría de Cuarentena (Antes vs Después)**: Clasificación de descartes y motivos de aislamiento.\n",
-                "3. **Análisis Exploratorio y Ley de Gutenberg-Richter**: Distribución empírica de magnitudes $\\log_{10} N = a - bM$.\n",
-                "4. **Auditoría del Enriquecimiento Espacial**: Evaluación del Point-in-Polygon (Países Natural Earth vs Sismos Marítimos/Aguas abiertas)."
+                "1. **Cuadro de Mandos HTML Embebido**: Panel ejecutivo en vivo conectado a PostgreSQL con KPIs, gráficas y tablas.\n",
+                "2. **Dimensiones de Calidad**: Completitud, validez física, unicidad, consistencia y trazabilidad temporal.\n",
+                "3. **Auditoría de Cuarentena (Antes vs Después)**: Clasificación de descartes y motivos de aislamiento.\n",
+                "4. **Análisis Exploratorio y Ley de Gutenberg-Richter**: Distribución empírica de magnitudes $\\log_{10} N = a - bM$.\n",
+                "5. **Auditoría del Enriquecimiento Espacial**: Evaluación del Point-in-Polygon (Países Natural Earth vs Sismos Marítimos/Aguas abiertas)."
             ]
         },
         {
@@ -68,7 +69,32 @@ notebook = {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "## 2. Resumen Global de Calidad (Vista `v_calidad_datos`)\n",
+                "## 2. Cuadro de Mandos HTML Embebido (KPIs, Gráficas y Tablas en Tiempo Real)\n",
+                "Este panel HTML autocontenido se conecta directamente a PostgreSQL 16 y genera en vivo los KPIs principales, 4 gráficas analíticas y las tablas resumen de actividad reciente, territorios y calidad."
+            ]
+        },
+        {
+            "cell_type": "code",
+            "execution_count": None,
+            "metadata": {},
+            "outputs": [],
+            "source": [
+                "import sys\n",
+                "from pathlib import Path\n",
+                "\n",
+                "for candidate in (Path.cwd(), Path.cwd() / \"notebooks\"):\n",
+                "    if (candidate / \"dashboard_panel.py\").exists() and str(candidate) not in sys.path:\n",
+                "        sys.path.insert(0, str(candidate))\n",
+                "\n",
+                "from dashboard_panel import render_observatorio_dashboard\n",
+                "render_observatorio_dashboard(engine)"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": [
+                "## 3. Resumen Global de Calidad (Vista `v_calidad_datos`)\n",
                 "Consultamos la vista analítica del DDL de inicialización para obtener un resumen ejecutivo de las métricas de calidad en tiempo real."
             ]
         },
@@ -88,7 +114,7 @@ notebook = {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "## 3. Auditoría de las Dimensiones de Calidad\n",
+                "## 4. Auditoría de las Dimensiones de Calidad\n",
                 "Evaluamos las dimensiones estipuladas en la rúbrica:\n",
                 "- **Completitud**: Nulos en variables críticas (`mag`, `depth`, `place`).\n",
                 "- **Validez**: Coordenadas dentro de límites físicos reales ($[-90, 90]$, $[-180, 180]$) y profundidad no anómala.\n",
@@ -122,7 +148,7 @@ notebook = {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "## 4. Auditoría de la Cola de Cuarentena (Antes vs Después)\n",
+                "## 5. Auditoría de la Cola de Cuarentena (Antes vs Después)\n",
                 "Evaluamos qué registros fueron rechazados por el consumidor de Kafka, evitando corromper la tabla principal y garantizando tolerancia a fallos."
             ]
         },
@@ -145,7 +171,7 @@ notebook = {
                 "else:\n",
                 "    display(df_cuarentena)\n",
                 "    fig, ax = plt.subplots(figsize=(10, 4))\n",
-                "    sns.barplot(data=df_cuarentena, x=\"descartes\", y=\"reason\", palette=\"rocket\", ax=ax)\n",
+                "    sns.barplot(data=df_cuarentena, x=\"descartes\", y=\"reason\", hue=\"reason\", palette=\"rocket\", legend=False, ax=ax)\n",
                 "    ax.set_title(\"Motivos de Rechazo y Aislamiento en Cola de Cuarentena\", weight=\"bold\")\n",
                 "    ax.set_xlabel(\"Cantidad de Eventos\")\n",
                 "    ax.set_ylabel(\"Razón del Descarte\")\n",
@@ -156,7 +182,7 @@ notebook = {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "## 5. Análisis Exploratorio de Datos (EDA) y Ley de Gutenberg-Richter\n",
+                "## 6. Análisis Exploratorio de Datos (EDA) y Ley de Gutenberg-Richter\n",
                 "Evaluamos si la distribución sísmica observada concuerda con la relación física fundamental de Gutenberg-Richter:\n",
                 "$$\\log_{10} N = a - bM$$"
             ]
@@ -196,7 +222,7 @@ notebook = {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "## 6. Auditoría del Enriquecimiento Espacial (Point-in-Polygon)\n",
+                "## 7. Auditoría del Enriquecimiento Espacial (Point-in-Polygon)\n",
                 "Validamos la asignación territorial mediante la estructura espacial R-Tree (Natural Earth 110m) frente a sismos marítimos en aguas abiertas."
             ]
         },
@@ -224,7 +250,7 @@ notebook = {
                 "\n",
                 "if not df_geo.empty:\n",
                 "    plt.figure(figsize=(10, 4))\n",
-                "    sns.barplot(data=df_geo, x=\"total_sismos\", y=\"territorio\", palette=\"teal\")\n",
+                "    sns.barplot(data=df_geo, x=\"total_sismos\", y=\"territorio\", hue=\"territorio\", palette=\"viridis\", legend=False)\n",
                 "    plt.title(\"Actividad Sísmica por Territorio / Entorno\", weight=\"bold\")\n",
                 "    plt.xlabel(\"Número de Sismos\")\n",
                 "    plt.ylabel(\"Territorio\")\n",

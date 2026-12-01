@@ -69,7 +69,7 @@ docker compose --profile remote up -d
 Ejecuta el siguiente comando para ver los registros del túnel:
 
 ```powershell
-docker compose logs sismos-tunnel
+docker compose logs cloudflared
 ```
 
 Verás un mensaje como este en la consola:

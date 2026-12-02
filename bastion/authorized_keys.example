@@ -1,0 +1,4 @@
+# Pega aquí tu(s) clave(s) pública(s) SSH (ej. ~/.ssh/id_ed25519_sismos.pub)
+# y guarda este archivo como: bastion/authorized_keys
+# Ejemplo:
+# ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... usuario@equipo

@@ -1,0 +1,47 @@
+# ==============================================================================
+# Dockerfile para Servidor Bastión SSH Endurecido (Jump Host)
+# Imagen ultra-ligera (~20 MB) sobre Alpine Linux 3.20
+# Permite túneles SSH cifrados (-L) hacia la red interna sismos-net
+# ==============================================================================
+FROM alpine:3.20
+
+RUN apk add --no-cache \
+    openssh-server \
+    postgresql16-client \
+    netcat-openbsd
+
+# Crear usuario no privilegiado 'bastion' con shell válido y sin contraseña
+# (Se establece '*' en /etc/shadow para permitir PubkeyAuthentication y bloquear login por contraseña)
+RUN adduser -D -s /bin/sh bastion && \
+    sed -i 's/^bastion:!/bastion:*/' /etc/shadow && \
+    mkdir -p /home/bastion/.ssh /etc/ssh/host_keys && \
+    chown -R bastion:bastion /home/bastion/.ssh && \
+    chmod 700 /home/bastion/.ssh
+
+# Configuración SSH endurecida (Hardening)
+RUN { \
+    echo "Port 2222"; \
+    echo "HostKey /etc/ssh/host_keys/ssh_host_ed25519_key"; \
+    echo "HostKey /etc/ssh/host_keys/ssh_host_rsa_key"; \
+    echo "PermitRootLogin no"; \
+    echo "PasswordAuthentication no"; \
+    echo "KbdInteractiveAuthentication no"; \
+    echo "ChallengeResponseAuthentication no"; \
+    echo "PubkeyAuthentication yes"; \
+    echo "AuthorizedKeysFile .ssh/authorized_keys"; \
+    echo "AllowUsers bastion"; \
+    echo "AllowTcpForwarding yes"; \
+    echo "GatewayPorts no"; \
+    echo "X11Forwarding no"; \
+    echo "PermitTunnel no"; \
+    echo "ClientAliveInterval 60"; \
+    echo "ClientAliveCountMax 3"; \
+    } > /etc/ssh/sshd_config
+
+# Script de arranque: genera host keys si no existen y copia authorized_keys con permisos estrictos
+RUN printf '#!/bin/sh\nset -e\nif [ ! -f /etc/ssh/host_keys/ssh_host_ed25519_key ]; then\n  ssh-keygen -t ed25519 -f /etc/ssh/host_keys/ssh_host_ed25519_key -N "" >/dev/null\nfi\nif [ ! -f /etc/ssh/host_keys/ssh_host_rsa_key ]; then\n  ssh-keygen -t rsa -b 4096 -f /etc/ssh/host_keys/ssh_host_rsa_key -N "" >/dev/null\nfi\nif [ -f /authorized_keys/authorized_keys ]; then\n  cp /authorized_keys/authorized_keys /home/bastion/.ssh/authorized_keys\n  chown bastion:bastion /home/bastion/.ssh/authorized_keys\n  chmod 600 /home/bastion/.ssh/authorized_keys\nfi\nexec /usr/sbin/sshd -D -e\n' > /usr/local/bin/bastion-entrypoint.sh && \
+    chmod +x /usr/local/bin/bastion-entrypoint.sh
+
+EXPOSE 2222
+
+CMD ["/usr/local/bin/bastion-entrypoint.sh"]

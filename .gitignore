@@ -32,3 +32,6 @@ Thumbs.db
 docker-compose.override.yml
 
 docs/img/
+
+# Claves autorizadas locales del bastión SSH
+bastion/authorized_keys

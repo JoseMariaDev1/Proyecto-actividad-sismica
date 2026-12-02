@@ -14,7 +14,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./sql:/docker-entrypoint-initdb.d:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - sismos-net
     healthcheck:
@@ -45,7 +45,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_LOG_RETENTION_HOURS: 48
     ports:
-      - "29092:29092"
+      - "127.0.0.1:29092:29092"
     networks:
       - sismos-net
     healthcheck:
@@ -200,7 +200,7 @@ services:
     container_name: sismos-jupyter
     restart: unless-stopped
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
@@ -234,6 +234,30 @@ services:
     profiles:
       - remote
       - all
+
+  # ============================================================================
+  # 8. Bastión SSH Endurecido (Jump Host): Acceso administrativo cifrado
+  # ============================================================================
+  # Único punto de entrada SSH a la red interna sismos-net (solo clave pública).
+  # Permite túneles seguros (-L) hacia PostgreSQL (5432), Kafka (9092) y Jupyter (8888).
+  bastion:
+    build:
+      context: .
+      dockerfile: Dockerfile.bastion
+    container_name: sismos-bastion
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+    volumes:
+      - ./bastion/authorized_keys:/authorized_keys/authorized_keys:ro
+    networks:
+      - sismos-net
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 2222 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
 # ==============================================================================
 # Redes y Volúmenes
